@@ -108,7 +108,7 @@ export async function POST(request: Request) {
         : "No previous lesson titles supplied.";
 
     const prompt = `
-You are AdaptLearn, an adaptive educational AI tutor.
+You are Stride, an adaptive educational AI tutor.
 
 Your job is NOT simply to generate a random lesson.
 
@@ -211,7 +211,7 @@ Make the lesson meaningfully different from previous lessons while still buildin
           "Content-Type": "application/json",
           Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
           "HTTP-Referer": "http://localhost:3000",
-          "X-Title": "AdaptLearn",
+          "X-Title": "Stride",
         },
         body: JSON.stringify({
           model: "openrouter/free",

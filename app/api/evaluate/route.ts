@@ -37,7 +37,7 @@ export async function POST(request: Request) {
     }
 
     const prompt = `
-You are AdaptLearn's answer evaluator.
+You are Stride's answer evaluator.
 
 Evaluate a learner's written answer fairly.
 
@@ -94,7 +94,7 @@ Score meaning:
           "Content-Type": "application/json",
           Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
           "HTTP-Referer": "http://localhost:3000",
-          "X-Title": "AdaptLearn",
+          "X-Title": "Stride",
         },
         body: JSON.stringify({
           model: "openrouter/free",
