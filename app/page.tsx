@@ -215,6 +215,15 @@ export default function Home() {
               .
             </p>
           )}
+
+          {!loading && !profile && (
+            <a
+              href="/profile"
+              className="mt-5 inline-flex rounded-xl bg-cyan-400 px-5 py-3 text-sm font-bold text-black transition hover:bg-cyan-300"
+            >
+              Create your profile →
+            </a>
+          )}
         </section>
 
         {/* Stats */}
@@ -400,7 +409,7 @@ export default function Home() {
             </p>
           </div>
 
-          <div className="mt-6 grid gap-3 sm:grid-cols-2">
+          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {topics.map((topic) => {
               const selected = selectedTopic === topic.name;
               const topicProgress = getTopicProgress(topic.name);
