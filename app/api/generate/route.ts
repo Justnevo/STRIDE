@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import { Client } from "pg";
+import {
+  callOpenRouterJSON,
+  OpenRouterRateLimitError,
+  OpenRouterTimeoutError,
+} from "@/lib/ai";
 
 type HistoryRow = {
   category: string;
@@ -203,69 +208,38 @@ Required JSON structure:
 Make the lesson meaningfully different from previous lessons while still building on what the learner already knows.
 `;
 
-    const response = await fetch(
-      "https://openrouter.ai/api/v1/chat/completions",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
-          "HTTP-Referer": "http://localhost:3000",
-          "X-Title": "Stride",
-        },
-        body: JSON.stringify({
-          model: "openrouter/free",
-          messages: [
-            {
-              role: "system",
-              content:
-                "You are an adaptive educational tutor. Return valid JSON only.",
-            },
-            {
-              role: "user",
-              content: prompt,
-            },
-          ],
-          temperature: 0.7,
-        }),
-      },
-    );
+    let lesson: any;
 
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error("OpenRouter error:", errorText);
+    try {
+      lesson = await callOpenRouterJSON({
+        system:
+          "You are an adaptive educational tutor. Return valid JSON only.",
+        prompt,
+        temperature: 0.7,
+        timeoutMs: 35000,
+        maxAttempts: 2,
+      });
+    } catch (aiError) {
+      console.error("Generation error:", aiError);
 
-      if (response.status === 429) {
-        return NextResponse.json(
-          {
-            error:
-              "AI lesson generation is temporarily unavailable because the AI provider's daily limit has been reached. Please try again after the limit resets.",
-          },
-          { status: 429 },
-        );
+      if (aiError instanceof OpenRouterRateLimitError) {
+        return NextResponse.json({ error: aiError.message }, { status: 429 });
+      }
+
+      if (aiError instanceof OpenRouterTimeoutError) {
+        return NextResponse.json({ error: aiError.message }, { status: 504 });
       }
 
       return NextResponse.json(
-        { error: "AI service returned an error." },
-        { status: response.status },
+        {
+          error:
+            aiError instanceof Error
+              ? aiError.message
+              : "Failed to generate personalized lesson.",
+        },
+        { status: 502 },
       );
     }
-
-    const data = await response.json();
-
-    let content = data.choices?.[0]?.message?.content;
-
-    if (!content) {
-      throw new Error("AI returned no lesson.");
-    }
-
-    content = content
-      .replace(/^```json\s*/i, "")
-      .replace(/^```\s*/i, "")
-      .replace(/\s*```$/i, "")
-      .trim();
-
-    const lesson = JSON.parse(content);
 
     if (
       !lesson.title ||
@@ -275,11 +249,17 @@ Make the lesson meaningfully different from previous lessons while still buildin
       !Array.isArray(lesson.keyPoints) ||
       !Array.isArray(lesson.questions)
     ) {
-      throw new Error("AI returned an invalid lesson structure.");
+      return NextResponse.json(
+        { error: "AI returned an invalid lesson structure. Please try again." },
+        { status: 502 },
+      );
     }
 
     if (lesson.questions.length !== 4) {
-      throw new Error("AI returned an invalid number of questions.");
+      return NextResponse.json(
+        { error: "AI returned an invalid number of questions. Please try again." },
+        { status: 502 },
+      );
     }
 
     lesson.id = randomUUID();

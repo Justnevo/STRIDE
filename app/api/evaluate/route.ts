@@ -1,4 +1,9 @@
 import { NextResponse } from "next/server";
+import {
+  callOpenRouterJSON,
+  OpenRouterRateLimitError,
+  OpenRouterTimeoutError,
+} from "@/lib/ai";
 
 type EvaluateRequest = {
   question: string;
@@ -86,99 +91,38 @@ Score meaning:
 0 = no meaningful understanding
 `;
 
-    const response = await fetch(
-      "https://openrouter.ai/api/v1/chat/completions",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
-          "HTTP-Referer": "http://localhost:3000",
-          "X-Title": "Stride",
-        },
-        body: JSON.stringify({
-          model: "openrouter/free",
-          temperature: 0.2,
-          messages: [
-            {
-              role: "system",
-              content:
-                "You are a precise educational evaluator. Return valid JSON only.",
-            },
-            {
-              role: "user",
-              content: prompt,
-            },
-          ],
-        }),
-      },
-    );
-
-    const responseText = await response.text();
-
-    if (!response.ok) {
-      console.error(
-        "OpenRouter evaluation error:",
-        response.status,
-        responseText,
-      );
-
-      return NextResponse.json(
-        {
-          error: "AI evaluation service returned an error.",
-        },
-        { status: 502 },
-      );
-    }
-
-    let data: any;
+    let evaluation: any;
 
     try {
-      data = JSON.parse(responseText);
-    } catch {
-      console.error("Invalid AI response:", responseText);
+      evaluation = await callOpenRouterJSON({
+        system:
+          "You are a precise educational evaluator. Return valid JSON only.",
+        prompt,
+        temperature: 0.2,
+        timeoutMs: 25000,
+        maxAttempts: 2,
+      });
+    } catch (aiError) {
+      console.error("Evaluation error:", aiError);
+
+      if (aiError instanceof OpenRouterRateLimitError) {
+        return NextResponse.json({ error: aiError.message }, { status: 429 });
+      }
+
+      if (aiError instanceof OpenRouterTimeoutError) {
+        return NextResponse.json({ error: aiError.message }, { status: 504 });
+      }
 
       return NextResponse.json(
         {
-          error: "Invalid response from AI service.",
+          error:
+            aiError instanceof Error
+              ? aiError.message
+              : "Failed to evaluate answer.",
         },
         { status: 502 },
       );
     }
-
-    const content = data?.choices?.[0]?.message?.content;
-
-    if (!content) {
-      return NextResponse.json(
-        {
-          error: "AI did not return an evaluation.",
-        },
-        { status: 502 },
-      );
-    }
-
-    const cleaned = content
-      .replace(/```json/gi, "")
-      .replace(/```/g, "")
-      .trim();
-
-    const start = cleaned.indexOf("{");
-    const end = cleaned.lastIndexOf("}");
-
-    if (start === -1 || end === -1) {
-      console.error("AI evaluation was not JSON:", content);
-
-      return NextResponse.json(
-        {
-          error: "AI returned an invalid evaluation.",
-        },
-        { status: 502 },
-      );
-    }
-
-    const evaluation = JSON.parse(
-      cleaned.slice(start, end + 1),
-    );
 
     return NextResponse.json({
       evaluation: {

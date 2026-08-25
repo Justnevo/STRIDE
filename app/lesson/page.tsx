@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+
+// Used only when the page is opened without a topic in the URL (e.g. a
+// stale bookmark), so the lesson generator still has something to work
+// with instead of failing outright.
+const DEFAULT_CATEGORY = "Artificial Intelligence";
+const DEFAULT_TOPIC = "Neural Networks";
 
 type Question = {
   id: string;
@@ -37,9 +44,32 @@ type Evaluation = {
 };
 
 export default function LessonPage() {
+  return (
+    <Suspense fallback={<LessonLoadingFallback />}>
+      <LessonPageInner />
+    </Suspense>
+  );
+}
+
+function LessonLoadingFallback() {
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-[#08090d] text-white">
+      <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-zinc-800 border-t-cyan-400" />
+    </main>
+  );
+}
+
+function LessonPageInner() {
+  const searchParams = useSearchParams();
+  const category = searchParams.get("category")?.trim() || DEFAULT_CATEGORY;
+  const topic = searchParams.get("topic")?.trim() || DEFAULT_TOPIC;
+
   const generationStartedRef = useRef(false);
   const [lesson, setLesson] = useState<Lesson | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadingMessage, setLoadingMessage] = useState(
+    "Generating your personalized lesson…",
+  );
   const [error, setError] = useState("");
 
   const [questionIndex, setQuestionIndex] = useState(0);
@@ -63,8 +93,25 @@ export default function LessonPage() {
   }, []);
 
   async function generateLesson() {
+    // The free AI tier can take a while to respond. Keep the person
+    // informed instead of showing a spinner that looks frozen.
+    const messageTimers = [
+      setTimeout(
+        () =>
+          setLoadingMessage(
+            "Still working — free-tier AI can take up to 30 seconds…",
+          ),
+        6000,
+      ),
+      setTimeout(
+        () => setLoadingMessage("Almost there…"),
+        20000,
+      ),
+    ];
+
     try {
       setLoading(true);
+      setLoadingMessage("Generating your personalized lesson…");
       setError("");
 
       const stored = localStorage.getItem("stride_profile");
@@ -80,6 +127,61 @@ export default function LessonPage() {
         }
       }
 
+      // Pull this learner's real history for THIS topic so the lesson is
+      // actually adaptive, instead of always sending a hardcoded
+      // score/weak concept regardless of who's learning what.
+      let score = 0;
+      let weakConcept = "";
+      let previousLessons: string[] = [];
+
+      if (userId) {
+        try {
+          const [progressRes, historyRes] = await Promise.all([
+            fetch(
+              `/api/progress?userId=${encodeURIComponent(userId)}`,
+            ),
+            fetch(
+              `/api/learning-history?userId=${encodeURIComponent(userId)}`,
+            ),
+          ]);
+
+          if (progressRes.ok) {
+            const progressData = await progressRes.json();
+            const record = Array.isArray(progressData.progress)
+              ? progressData.progress.find(
+                  (item: { category?: string }) =>
+                    (item.category ?? "").toLowerCase() ===
+                    category.toLowerCase(),
+                )
+              : null;
+
+            if (record) {
+              score = Number(record.score ?? 0) || 0;
+              weakConcept = String(record.weakConcept ?? "");
+            }
+          }
+
+          if (historyRes.ok) {
+            const historyData = await historyRes.json();
+            const rows = Array.isArray(historyData.history)
+              ? historyData.history
+              : [];
+
+            previousLessons = rows
+              .filter(
+                (item: { topic?: string }) =>
+                  (item.topic ?? "").toLowerCase() === topic.toLowerCase(),
+              )
+              .slice(0, 5)
+              .map((item: { lessonTitle?: string }) => item.lessonTitle)
+              .filter(Boolean);
+          }
+        } catch (contextError) {
+          // Non-fatal — generation can proceed as a first lesson.
+          console.error("Unable to load learner context:", contextError);
+        }
+      }
+
       const response = await fetch("/api/generate", {
         method: "POST",
         headers: {
@@ -87,14 +189,12 @@ export default function LessonPage() {
         },
         body: JSON.stringify({
           userId,
-          category: "Artificial Intelligence",
-          topic: "Neural Networks",
+          category,
+          topic,
           difficulty: "beginner",
-          score: 60,
-          weakConcept: "Hidden Layers",
-          previousLessons: [
-            "Understanding Hidden Layers in Neural Networks",
-          ],
+          score,
+          weakConcept,
+          previousLessons,
         }),
       });
 
@@ -118,6 +218,7 @@ export default function LessonPage() {
           : "Unable to generate lesson.",
       );
     } finally {
+      messageTimers.forEach(clearTimeout);
       setLoading(false);
     }
   }
@@ -368,7 +469,7 @@ await saveProgress(finalScore, nextEvaluations);
           <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-zinc-800 border-t-cyan-400" />
 
           <p className="mt-5 text-sm text-zinc-500">
-            Stride is creating your personalized lesson...
+            {loadingMessage}
           </p>
         </div>
       </main>

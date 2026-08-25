@@ -13,6 +13,7 @@ type ProgressRecord = {
   id: string;
   userId: string;
   topic: string;
+  category: string | null;
   progress: number;
   updatedAt: string;
 };
@@ -119,20 +120,50 @@ export default function Home() {
     loadDashboard();
   }, []);
 
-  function getTopicProgress(topicName: string) {
-    const record = progress.find(
-      (item) => item.topic.toLowerCase() === topicName.toLowerCase(),
+  // Progress rows are saved per subtopic (e.g. "Neural Networks") with a
+  // parent `category` (e.g. "Artificial Intelligence"). The topic cards on
+  // this page are keyed by category name, so matching must happen on
+  // `category`, not `topic` — matching on `topic` here meant progress bars
+  // almost never reflected a completed lesson.
+  function findProgressRecord(categoryName: string) {
+    return progress.find(
+      (item) =>
+        (item.category ?? "").toLowerCase() === categoryName.toLowerCase(),
     );
-
-    return record ? Math.max(0, Math.min(100, record.progress)) : 0;
   }
 
-  const blockchainProgress = getTopicProgress("Blockchain");
+  function getTopicProgress(categoryName: string) {
+    const record = findProgressRecord(categoryName);
+    return record ? Math.max(0, Math.min(100, record.progress)) : 0;
+  }
 
   const selectedProgress = getTopicProgress(selectedTopic);
 
   const selectedTopicData =
     topics.find((topic) => topic.name === selectedTopic) ?? topics[0];
+
+  // "Continue learning" should surface whichever topic the learner most
+  // recently made progress in, falling back to the selected topic if they
+  // have no history yet, instead of a hardcoded "Blockchain" placeholder.
+  const mostRecentProgress = [...progress].sort(
+    (a, b) =>
+      new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
+  )[0];
+
+  const continueTopicData =
+    topics.find(
+      (topic) =>
+        topic.name.toLowerCase() ===
+        (mostRecentProgress?.category ?? "").toLowerCase(),
+    ) ?? selectedTopicData;
+
+  const continueProgress = getTopicProgress(continueTopicData.name);
+
+  function lessonHref(topic: { name: string; next: string }) {
+    return `/lesson?category=${encodeURIComponent(
+      topic.name,
+    )}&topic=${encodeURIComponent(topic.next)}`;
+  }
 
   return (
     <main className="min-h-screen bg-[#08090d] text-white">
@@ -227,12 +258,12 @@ export default function Home() {
                 </p>
 
                 <h3 className="mt-2 text-xl font-bold">
-                  Blockchain
+                  {continueTopicData.name}
                 </h3>
               </div>
 
               <span className="rounded-full bg-cyan-400/10 px-3 py-1 text-xs font-semibold text-cyan-300">
-                {blockchainProgress}%
+                {continueProgress}%
               </span>
             </div>
           </div>
@@ -243,14 +274,12 @@ export default function Home() {
             </p>
 
             <h4 className="mt-2 text-2xl font-semibold">
-              {blockchainProgress >= 100
-                ? "Proof of Stake"
-                : "Proof of Stake"}
+              {continueTopicData.next}
             </h4>
 
             <p className="mt-2 max-w-xl leading-6 text-zinc-400">
-              Understand how validators help a blockchain reach agreement
-              without relying on a central authority.
+              Stride will pick up right where you left off and adapt this
+              lesson to your latest results.
             </p>
 
             <div className="mt-6">
@@ -260,7 +289,7 @@ export default function Home() {
                 </span>
 
                 <span className="text-zinc-300">
-                  {blockchainProgress}%
+                  {continueProgress}%
                 </span>
               </div>
 
@@ -268,17 +297,17 @@ export default function Home() {
                 <div
                   className="h-full rounded-full bg-cyan-400 transition-all duration-500"
                   style={{
-                    width: `${blockchainProgress}%`,
+                    width: `${continueProgress}%`,
                   }}
                 />
               </div>
             </div>
 
             <a
-              href="/lesson"
+              href={lessonHref(continueTopicData)}
               className="mt-7 inline-flex rounded-xl bg-cyan-400 px-5 py-3 text-sm font-bold text-black transition hover:bg-cyan-300"
             >
-              {blockchainProgress >= 100
+              {continueProgress >= 100
                 ? "Review lesson →"
                 : "Continue lesson →"}
             </a>
@@ -448,6 +477,15 @@ export default function Home() {
                 {selectedProgress}%
               </span>
             </div>
+
+            <a
+              href={lessonHref(selectedTopicData)}
+              className="mt-4 inline-flex rounded-xl bg-cyan-400 px-5 py-2.5 text-sm font-bold text-black transition hover:bg-cyan-300"
+            >
+              {selectedProgress >= 100
+                ? "Review lesson →"
+                : "Start lesson →"}
+            </a>
           </div>
         </section>
 
@@ -461,7 +499,7 @@ export default function Home() {
           />
 
           <NavItem
-            href="/lesson"
+            href={lessonHref(selectedTopicData)}
             label="Learn"
             icon="◈"
           />
