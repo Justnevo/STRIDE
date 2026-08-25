@@ -217,7 +217,7 @@ Make the lesson meaningfully different from previous lessons while still buildin
         prompt,
         temperature: 0.7,
         timeoutMs: 35000,
-        maxAttempts: 2,
+        attemptsPerKey: 2,
       });
     } catch (aiError) {
       console.error("Generation error:", aiError);

@@ -100,7 +100,7 @@ Score meaning:
         prompt,
         temperature: 0.2,
         timeoutMs: 25000,
-        maxAttempts: 2,
+        attemptsPerKey: 2,
       });
     } catch (aiError) {
       console.error("Evaluation error:", aiError);
