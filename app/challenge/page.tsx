@@ -16,7 +16,16 @@ type Stats = {
   accuracy?: number;
 };
 
-const USER_ID = "d20b6f85-c615-4451-a40b-11781d86364b";
+type LeaderboardEntry = {
+  rank: number;
+  userId: string;
+  name: string | null;
+  points: number;
+  lessonsCompleted: number;
+  quizzesPassed: number;
+  quizScore: number;
+  aiScore: number;
+};
 
 const QUESTIONS: Question[] = [
   {
@@ -87,6 +96,9 @@ const QUESTIONS: Question[] = [
 ];
 
 export default function ChallengePage() {
+  const [userId, setUserId] = useState<string | null>(null);
+  const [profileChecked, setProfileChecked] = useState(false);
+
   const [questionIndex, setQuestionIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null);
   const [answers, setAnswers] = useState<Record<string, number>>({});
@@ -95,6 +107,11 @@ export default function ChallengePage() {
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState("");
   const [stats, setStats] = useState<Stats | null>(null);
+
+  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
+  const [myPoints, setMyPoints] = useState(0);
+  const [myRank, setMyRank] = useState<number | null>(null);
+  const [challengeTitle, setChallengeTitle] = useState("Monthly Challenge");
 
   const question = QUESTIONS[questionIndex];
 
@@ -112,13 +129,37 @@ export default function ChallengePage() {
   const xp = score * 20;
 
   useEffect(() => {
-    void loadStats();
+    try {
+      const stored = localStorage.getItem("stride_profile");
+
+      if (stored) {
+        const parsed = JSON.parse(stored);
+
+        if (parsed?.id) {
+          setUserId(parsed.id);
+        }
+      }
+    } catch {
+      // Ignore invalid profile data.
+    } finally {
+      setProfileChecked(true);
+    }
   }, []);
 
+  useEffect(() => {
+    if (!userId) return;
+
+    void loadStats();
+    void joinChallenge();
+    void loadLeaderboard();
+  }, [userId]);
+
   async function loadStats() {
+    if (!userId) return;
+
     try {
       const response = await fetch(
-        `/api/stats?userId=${encodeURIComponent(USER_ID)}`,
+        `/api/stats?userId=${encodeURIComponent(userId)}`,
         { cache: "no-store" },
       );
 
@@ -134,7 +175,46 @@ export default function ChallengePage() {
     }
   }
 
+  async function loadLeaderboard() {
+    if (!userId) return;
+
+    try {
+      const response = await fetch(
+        `/api/challenge?userId=${encodeURIComponent(userId)}`,
+        { cache: "no-store" },
+      );
+
+      if (!response.ok) return;
+
+      const data = await response.json();
+
+      const rows: LeaderboardEntry[] = Array.isArray(data?.leaderboard)
+        ? data.leaderboard
+        : [];
+
+      setLeaderboard(rows);
+
+      if (data?.challenge?.title) {
+        setChallengeTitle(data.challenge.title);
+      }
+
+      const mine = rows.find((row) => row.userId === userId);
+
+      if (mine) {
+        setMyPoints(mine.points);
+        setMyRank(mine.rank);
+      } else if (data?.participant) {
+        setMyPoints(Number(data.participant.points ?? 0));
+        setMyRank(null);
+      }
+    } catch (error) {
+      console.error("Leaderboard load error:", error);
+    }
+  }
+
   async function joinChallenge() {
+    if (!userId) return;
+
     try {
       await fetch("/api/challenge", {
         method: "POST",
@@ -142,7 +222,7 @@ export default function ChallengePage() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          userId: USER_ID,
+          userId,
           action: "join",
         }),
       });
@@ -151,17 +231,13 @@ export default function ChallengePage() {
     }
   }
 
-  useEffect(() => {
-    void joinChallenge();
-  }, []);
-
   function selectAnswer(index: number) {
     if (submitted) return;
     setSelectedAnswer(index);
   }
 
   async function submitAnswer() {
-    if (selectedAnswer === null || submitted) return;
+    if (selectedAnswer === null || submitted || !userId) return;
 
     const nextAnswers = {
       ...answers,
@@ -178,7 +254,7 @@ export default function ChallengePage() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          userId: USER_ID,
+          userId,
           action: "activity",
           type: "quiz_passed",
           score:
@@ -198,6 +274,11 @@ export default function ChallengePage() {
   async function finishChallenge(
     finalAnswers: Record<string, number>,
   ) {
+    if (!userId) {
+      setSaveMessage("Create a profile to save your challenge results.");
+      return;
+    }
+
     setSaving(true);
     setSaveMessage("");
 
@@ -222,7 +303,7 @@ export default function ChallengePage() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          userId: USER_ID,
+          userId,
           topic: "Neural Networks",
           category: "Artificial Intelligence",
           progress: finalPercentage,
@@ -250,7 +331,7 @@ export default function ChallengePage() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          userId: USER_ID,
+          userId,
           action: "activity",
           type: "lesson_completed",
           metadata: {
@@ -273,6 +354,7 @@ export default function ChallengePage() {
 
       setSaveMessage("Challenge result saved successfully.");
       await loadStats();
+      await loadLeaderboard();
     } catch (error) {
       console.error("Challenge save error:", error);
       setSaveMessage(
@@ -417,6 +499,94 @@ export default function ChallengePage() {
               </Link>
             </div>
           </section>
+
+          <section className="mt-5 rounded-3xl border border-white/10 bg-white/[0.03] p-6">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-bold">Leaderboard</h2>
+
+              {myRank && (
+                <span className="rounded-full bg-cyan-400/10 px-3 py-1 text-xs font-semibold text-cyan-300">
+                  You're #{myRank} · {myPoints} pts
+                </span>
+              )}
+            </div>
+
+            {leaderboard.length === 0 ? (
+              <p className="mt-4 text-sm text-white/40">
+                Be the first to score points this month — invite a friend
+                to join the challenge too.
+              </p>
+            ) : (
+              <div className="mt-4 space-y-2">
+                {leaderboard.slice(0, 8).map((entry) => {
+                  const isMe = entry.userId === userId;
+
+                  return (
+                    <div
+                      key={entry.userId}
+                      className={`flex items-center justify-between rounded-2xl border px-4 py-3 ${
+                        isMe
+                          ? "border-cyan-400/40 bg-cyan-400/[0.06]"
+                          : "border-white/5 bg-white/[0.02]"
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <span
+                          className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${
+                            entry.rank === 1
+                              ? "bg-amber-400/20 text-amber-300"
+                              : entry.rank === 2
+                                ? "bg-zinc-300/20 text-zinc-200"
+                                : entry.rank === 3
+                                  ? "bg-orange-400/20 text-orange-300"
+                                  : "bg-white/5 text-white/40"
+                          }`}
+                        >
+                          {entry.rank}
+                        </span>
+
+                        <span className="text-sm font-medium">
+                          {isMe ? "You" : entry.name || "Learner"}
+                        </span>
+                      </div>
+
+                      <span className="text-sm font-semibold text-cyan-300">
+                        {entry.points} pts
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        </div>
+      </main>
+    );
+  }
+
+  if (profileChecked && !userId) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[#09090b] px-5 text-center text-white">
+        <div>
+          <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-cyan-400/10 text-3xl">
+            🏆
+          </div>
+
+          <h1 className="text-2xl font-bold">
+            Create a profile to join the challenge
+          </h1>
+
+          <p className="mt-3 max-w-sm text-sm leading-6 text-white/50">
+            The monthly challenge tracks your points and ranks you against
+            other learners — you'll need a profile first.
+          </p>
+
+          <a
+            href="/profile"
+            className="mt-6 inline-flex rounded-2xl bg-cyan-400 px-6 py-3 font-semibold text-black transition hover:bg-cyan-300"
+          >
+            Create your profile →
+          </a>
         </div>
       </main>
     );
@@ -438,7 +608,7 @@ export default function ChallengePage() {
 
           <div className="flex items-center gap-2 text-sm text-white/50">
             <span>🏆</span>
-            Monthly Challenge
+            {myRank ? `Rank #${myRank} · ${myPoints} pts` : "Monthly Challenge"}
           </div>
         </div>
 
@@ -446,7 +616,7 @@ export default function ChallengePage() {
           <div className="flex items-start justify-between gap-5">
             <div>
               <p className="text-xs font-medium uppercase tracking-[0.22em] text-cyan-300">
-                August 2026 Challenge
+                {challengeTitle}
               </p>
 
               <h1 className="mt-2 text-3xl font-bold">
