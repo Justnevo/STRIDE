@@ -1,5 +1,8 @@
 "use client";
 
+import StrideLogo from "../components/brand/StrideLogo";
+import StrideIcon from "../components/brand/StrideIcon";
+
 import { useEffect, useState } from "react";
 
 type Profile = {
@@ -171,16 +174,14 @@ export default function Home() {
       <div className="mx-auto max-w-6xl px-5 pb-28 pt-6 sm:px-8">
 
         {/* Header */}
-        <header className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight">
-              stride<span className="text-cyan-400">.</span>
-            </h1>
+        <header className="sticky top-4 z-40 flex items-center justify-between rounded-2xl border border-zinc-800/80 bg-[#0d1119]/90 px-4 py-3 shadow-2xl shadow-black/20 backdrop-blur-xl sm:px-5">
+          <StrideLogo width={154} href="/" />
 
-            <p className="mt-1 text-xs text-zinc-500">
-              Learn. Progress. Keep moving.
-            </p>
-          </div>
+          <nav className="hidden items-center gap-1 md:flex">
+            <a href="#paths" className="rounded-xl px-4 py-2 text-sm font-medium text-zinc-400 transition hover:bg-white/5 hover:text-white">Learn</a>
+            <a href="/challenge" className="rounded-xl px-4 py-2 text-sm font-medium text-zinc-400 transition hover:bg-white/5 hover:text-white">Challenge</a>
+            <a href="/personalized" className="rounded-xl px-4 py-2 text-sm font-medium text-zinc-400 transition hover:bg-white/5 hover:text-white">Personalized</a>
+          </nav>
 
           {initial && (
             <div className="flex items-center gap-3">
@@ -206,42 +207,50 @@ export default function Home() {
         </header>
 
         {/* Welcome */}
-        <section className="mt-12">
-          <p className="text-sm font-medium text-cyan-400">
-            YOUR LEARNING SPACE
-          </p>
-
-          <h2 className="mt-3 max-w-2xl text-4xl font-bold tracking-tight sm:text-5xl">
-            Keep making progress.
-          </h2>
-
-          <p className="mt-4 max-w-xl text-base leading-7 text-zinc-400">
-            Stride adapts your learning journey as you improve, helping you
-            understand concepts and move forward instead of starting over.
-          </p>
-
-          {profile && (
-            <p className="mt-3 text-sm text-zinc-500">
-              Welcome back,{" "}
-              <span className="font-medium text-zinc-300">
-                {profile.name}
-              </span>
-              .
+        <section className="relative mt-10 overflow-hidden rounded-[2rem] border border-zinc-800/80 bg-gradient-to-br from-[#111827] via-[#0c111b] to-[#08090d] px-6 py-9 shadow-2xl shadow-cyan-950/10 sm:px-8 sm:py-10">
+          <div className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-cyan-400/10 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-28 left-1/3 h-72 w-72 rounded-full bg-violet-500/10 blur-3xl" />
+          <div className="relative">
+            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-cyan-400">
+              YOUR LEARNING SPACE
             </p>
-          )}
 
-          {!loading && !profile && (
-            <a
-              href="/profile"
-              className="mt-5 inline-flex rounded-xl bg-cyan-400 px-5 py-3 text-sm font-bold text-black transition hover:bg-cyan-300"
-            >
-              Create your profile →
-            </a>
-          )}
+            <h2 className="mt-3 max-w-2xl text-4xl font-bold tracking-tight sm:text-5xl">
+              {profile ? `Welcome back, ${profile.name.split(" ")[0]}.` : "Keep making progress."}
+            </h2>
+
+            <p className="mt-4 max-w-xl text-base leading-7 text-zinc-400">
+              Stride adapts your learning journey as you improve, helping you
+              understand concepts and move forward instead of starting over.
+            </p>
+
+            <div className="mt-6 flex flex-wrap gap-3">
+              <a
+                href={lessonHref(continueTopicData)}
+                className="inline-flex items-center rounded-xl bg-cyan-400 px-5 py-3 text-sm font-bold text-black shadow-lg shadow-cyan-500/10 transition hover:-translate-y-0.5 hover:bg-cyan-300"
+              >
+                Continue learning →
+              </a>
+              <a
+                href="/personalized"
+                className="inline-flex items-center rounded-xl border border-zinc-700 bg-white/[0.03] px-5 py-3 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-white/[0.06]"
+              >
+                View learning plan
+              </a>
+              {!profile && !loading && (
+                <a
+                  href="/profile"
+                  className="inline-flex items-center rounded-xl border border-cyan-500/30 bg-cyan-400/5 px-5 py-3 text-sm font-semibold text-cyan-300 transition hover:border-cyan-400 hover:bg-cyan-400/10"
+                >
+                  Create your profile
+                </a>
+              )}
+            </div>
+          </div>
         </section>
 
         {/* Stats */}
-        <section className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <section className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Stat
             label="Streak"
             value={loading ? "…" : String(stats.streak)}
@@ -272,7 +281,7 @@ export default function Home() {
         </section>
 
         {/* Continue Learning */}
-        <section className="mt-8 overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950">
+        <section className="mt-5 overflow-hidden rounded-[2rem] border border-zinc-800/80 bg-[#0d1119] shadow-xl shadow-black/20">
           <div className="border-b border-zinc-800 px-6 py-5 sm:px-7">
             <div className="flex items-center justify-between">
               <div>
@@ -291,7 +300,12 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="px-6 py-6 sm:px-7">
+          <div className="grid gap-6 px-6 py-7 sm:grid-cols-[auto_1fr] sm:items-center sm:px-7">
+            <div className="hidden h-32 w-32 items-center justify-center rounded-3xl border border-cyan-400/10 bg-cyan-400/[0.04] sm:flex">
+              <StrideIcon size={112} />
+            </div>
+
+            <div>
             <p className="text-sm text-zinc-500">
               Next up
             </p>
@@ -349,18 +363,19 @@ export default function Home() {
 
             <a
               href={lessonHref(continueTopicData)}
-              className="mt-7 inline-flex rounded-xl bg-cyan-400 px-5 py-3 text-sm font-bold text-black transition hover:bg-cyan-300"
+              className="mt-7 inline-flex rounded-xl bg-cyan-400 px-5 py-3 text-sm font-bold text-black shadow-lg shadow-cyan-500/10 transition hover:-translate-y-0.5 hover:bg-cyan-300"
             >
               {continueProgress >= 100
                 ? "Review lesson →"
                 : "Continue lesson →"}
             </a>
+            </div>
           </div>
         </section>
 
         {/* Momentum */}
         <section className="mt-4 grid gap-4 sm:grid-cols-2">
-          <div className="rounded-3xl border border-zinc-800 bg-zinc-950 p-6">
+          <div className="rounded-3xl border border-zinc-800/80 bg-[#0d1119] p-6 shadow-lg shadow-black/10">
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-widest text-orange-400">
@@ -398,7 +413,7 @@ export default function Home() {
           </div>
 
           {/* Monthly Challenge */}
-          <div className="rounded-3xl border border-zinc-800 bg-zinc-950 p-6">
+          <div className="rounded-3xl border border-zinc-800/80 bg-[#0d1119] p-6 shadow-lg shadow-black/10">
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-widest text-cyan-400">
@@ -429,7 +444,7 @@ export default function Home() {
         </section>
 
         {/* Learning Path */}
-        <section className="mt-12">
+        <section id="paths" className="mt-12">
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest text-zinc-500">
               Explore
@@ -444,7 +459,7 @@ export default function Home() {
             </p>
           </div>
 
-          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {topics.map((topic) => {
               const selected = selectedTopic === topic.name;
               const topicProgress = getTopicProgress(topic.name);
@@ -454,7 +469,7 @@ export default function Home() {
                   key={topic.name}
                   type="button"
                   onClick={() => setSelectedTopic(topic.name)}
-                  className={`rounded-2xl border p-5 text-left transition ${
+                  className={`group rounded-2xl border p-5 text-left shadow-sm transition duration-200 hover:-translate-y-0.5 ${
                     selected
                       ? "border-cyan-500/60 bg-cyan-400/[0.06]"
                       : "border-zinc-800 bg-zinc-950 hover:border-zinc-700"
@@ -463,7 +478,7 @@ export default function Home() {
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-4">
                       <span
-                        className={`flex h-11 w-11 items-center justify-center rounded-xl text-lg ${
+                        className={`flex h-11 w-11 items-center justify-center rounded-xl text-lg transition ${
                           selected
                             ? "bg-cyan-400/10 text-cyan-300"
                             : "bg-zinc-900 text-zinc-400"
@@ -562,7 +577,7 @@ export default function Home() {
         </nav>
 
         <footer className="mt-16 border-t border-zinc-900 pt-6 text-center text-xs text-zinc-600">
-          stride. — Learn at your pace. Keep moving.
+          <span className="font-semibold tracking-wide text-zinc-500">STRIDE</span> — Learn at your pace. Keep moving.
         </footer>
       </div>
     </main>
@@ -627,7 +642,7 @@ function Stat({
   icon: string;
 }) {
   return (
-    <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4">
+    <div className="rounded-2xl border border-zinc-800/80 bg-[#0d1119] p-4 shadow-lg shadow-black/10 transition hover:border-zinc-700">
       <div className="flex items-center justify-between">
         <span className="text-sm text-zinc-500">
           {label}

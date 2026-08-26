@@ -1,5 +1,7 @@
 "use client";
 
+import StrideLogo from "../../components/brand/StrideLogo";
+
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
@@ -405,7 +407,7 @@ export default function ChallengePage() {
               ← Home
             </Link>
 
-            <div className="text-sm text-white/40">STRIDE</div>
+            <StrideLogo width={118} />
           </div>
 
           <section className="rounded-3xl border border-white/10 bg-white/[0.03] p-7 text-center shadow-2xl">

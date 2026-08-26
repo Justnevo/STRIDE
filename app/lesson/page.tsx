@@ -1,5 +1,7 @@
 "use client";
 
+import StrideLogo from "../../components/brand/StrideLogo";
+
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
@@ -532,9 +534,12 @@ await saveProgress(finalScore, nextEvaluations);
             ← Dashboard
           </a>
 
-          <span className="max-w-[55%] truncate rounded-full bg-cyan-400/10 px-3 py-1 text-xs font-semibold text-cyan-300">
-            {lesson.category}
-          </span>
+          <div className="flex items-center gap-3">
+            <StrideLogo width={104} />
+            <span className="max-w-[45%] truncate rounded-full bg-cyan-400/10 px-3 py-1 text-xs font-semibold text-cyan-300">
+              {lesson.category}
+            </span>
+          </div>
         </header>
 
         <section className="mt-10">

@@ -1,45 +1,142 @@
 "use client";
 
+import StrideLogo from "../../components/brand/StrideLogo";
+
 import { useEffect, useState } from "react";
 
+type ProgressRow = {
+  category: string | null;
+  topic: string;
+  progress: number;
+  score: number | null;
+  weakConcept: string | null;
+};
+
+type LessonQuestion = {
+  id: string;
+  type: "multiple_choice" | "written";
+  question: string;
+  options?: string[];
+  correctAnswer?: number;
+  expectedConcept?: string;
+  explanation?: string;
+};
+
+type Lesson = {
+  id: string;
+  title: string;
+  category: string;
+  topic: string;
+  difficulty: string;
+  introduction?: string;
+  analogy?: string;
+  sections: { heading: string; content: string }[];
+  keyPoints: string[];
+  questions: LessonQuestion[];
+};
+
+const DEFAULT_CATEGORY = "Artificial Intelligence";
+const DEFAULT_TOPIC = "Neural Networks";
+
 export default function PersonalizedPage() {
-  const [weakConcepts, setWeakConcepts] = useState<string[]>([]);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [profileChecked, setProfileChecked] = useState(false);
+
+  const [category, setCategory] = useState(DEFAULT_CATEGORY);
+  const [topic, setTopic] = useState(DEFAULT_TOPIC);
   const [score, setScore] = useState(0);
-  const [lesson, setLesson] = useState("");
+  const [weakConcept, setWeakConcept] = useState("");
+
+  const [lesson, setLesson] = useState<Lesson | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [understood, setUnderstood] = useState(false);
+  const [understood, setUnderstood] = useState<null | "understood" | "needs_more">(
+    null,
+  );
+  const [saving, setSaving] = useState(false);
+
+  // Step 1: figure out who's asking, and what they actually need to work on.
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem("stride_profile");
+
+      if (stored) {
+        const parsed = JSON.parse(stored);
+
+        if (parsed?.id) {
+          setUserId(parsed.id);
+        }
+      }
+    } catch {
+      // Ignore invalid profile data.
+    } finally {
+      setProfileChecked(true);
+    }
+  }, []);
 
   useEffect(() => {
-    async function generateLesson() {
+    if (!userId) return;
+
+    async function pickFocusAndGenerate() {
       try {
-        const savedConcepts = localStorage.getItem(
-          "adaptlearn_weak_concepts",
-        );
+        setLoading(true);
+        setError("");
 
-        const savedScore = localStorage.getItem(
-          "adaptlearn_score",
-        );
+        let focusCategory = DEFAULT_CATEGORY;
+        let focusTopic = DEFAULT_TOPIC;
+        let focusScore = 0;
+        let focusWeakConcept = "";
 
-        const concepts = savedConcepts
-          ? JSON.parse(savedConcepts)
-          : ["Blockchain Consensus"];
+        try {
+          const progressRes = await fetch(
+            `/api/progress?userId=${encodeURIComponent(userId as string)}`,
+          );
 
-        const learnerScore = savedScore
-          ? JSON.parse(savedScore)
-          : 0;
+          if (progressRes.ok) {
+            const data = await progressRes.json();
+            const rows: ProgressRow[] = Array.isArray(data?.progress)
+              ? data.progress
+              : [];
 
-        setWeakConcepts(concepts);
-        setScore(learnerScore);
+            // Prefer a topic with a known weak concept and the lowest
+            // progress -- that's the one that most needs reinforcement.
+            const withWeakConcept = rows
+              .filter((row) => row.weakConcept)
+              .sort((a, b) => a.progress - b.progress);
+
+            const chosen =
+              withWeakConcept[0] ??
+              [...rows].sort((a, b) => a.progress - b.progress)[0];
+
+            if (chosen) {
+              focusCategory = chosen.category || DEFAULT_CATEGORY;
+              focusTopic = chosen.topic || DEFAULT_TOPIC;
+              focusScore = Number(chosen.score ?? 0) || 0;
+              focusWeakConcept = chosen.weakConcept || "";
+            }
+          }
+        } catch (progressError) {
+          console.error("Progress lookup error:", progressError);
+          // Fall through with defaults -- a first-time learner with no
+          // progress yet should still get a lesson, not an error.
+        }
+
+        setCategory(focusCategory);
+        setTopic(focusTopic);
+        setScore(focusScore);
+        setWeakConcept(focusWeakConcept);
 
         const response = await fetch("/api/generate", {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            concept: concepts[0] || "Blockchain Consensus",
-            score: learnerScore,
+            userId,
+            category: focusCategory,
+            topic: focusTopic,
+            difficulty: "beginner",
+            score: focusScore,
+            weakConcept: focusWeakConcept,
+            previousLessons: [],
           }),
         });
 
@@ -49,24 +146,123 @@ export default function PersonalizedPage() {
           throw new Error(data.error || "Failed to generate lesson.");
         }
 
+        if (!data.lesson) {
+          throw new Error("The AI did not return a lesson.");
+        }
+
         setLesson(data.lesson);
       } catch (err) {
         console.error(err);
         setError(
-          "We couldn't generate your personalized lesson.",
+          err instanceof Error
+            ? err.message
+            : "We couldn't generate your personalized lesson.",
         );
       } finally {
         setLoading(false);
       }
     }
 
-    generateLesson();
-  }, []);
+    pickFocusAndGenerate();
+  }, [userId]);
 
-  const focus =
-    weakConcepts.length > 0
-      ? weakConcepts[0]
-      : "Blockchain Consensus";
+  async function recordLearningCheck(result: "understood" | "needs_more") {
+    setUnderstood(result);
+
+    if (!userId || !lesson) return;
+
+    setSaving(true);
+
+    try {
+      // A self-reported "I understand" nudges progress forward; "I need
+      // another explanation" keeps the weak concept active so the next
+      // lesson keeps targeting it.
+      const nextScore = result === "understood" ? Math.max(score, 70) : score;
+      const nextWeakConcept =
+        result === "understood" ? "" : weakConcept || lesson.topic;
+
+      await Promise.all([
+        fetch("/api/progress", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            userId,
+            category: lesson.category,
+            topic: lesson.topic,
+            progress: nextScore,
+            score: nextScore,
+            weakConcept: nextWeakConcept,
+            lastLessonId: lesson.id,
+          }),
+        }),
+        fetch("/api/learning-history", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            userId,
+            category: lesson.category,
+            topic: lesson.topic,
+            difficulty: lesson.difficulty || "beginner",
+            score: nextScore,
+            weakConcept: nextWeakConcept,
+            strength:
+              result === "understood"
+                ? `Understood: ${lesson.title}`
+                : "",
+            lessonTitle: lesson.title,
+            lessonId: lesson.id,
+          }),
+        }),
+      ]);
+
+      await fetch("/api/challenge", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId, action: "join" }),
+      });
+
+      await fetch("/api/challenge", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          userId,
+          action: "activity",
+          type: "lesson_completed",
+          metadata: { activityId: `personalized:${lesson.id}` },
+        }),
+      });
+    } catch (saveError) {
+      console.error("Personalized save error:", saveError);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (profileChecked && !userId) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-zinc-950 px-5 text-center text-zinc-100">
+        <div>
+          <StrideLogo width={140} className="mx-auto mb-6" />
+
+          <h1 className="text-2xl font-bold">
+            Create a profile to get your personalized lesson
+          </h1>
+
+          <p className="mt-3 max-w-sm text-sm leading-6 text-zinc-400">
+            STRIDE builds this lesson from your real progress, so it needs
+            to know who you are first.
+          </p>
+
+          <a
+            href="/profile"
+            className="mt-6 inline-flex rounded-xl bg-cyan-400 px-6 py-3 font-semibold text-black transition hover:bg-cyan-300"
+          >
+            Create your profile →
+          </a>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="min-h-screen bg-zinc-950 text-zinc-100">
@@ -81,9 +277,12 @@ export default function PersonalizedPage() {
             ← Dashboard
           </a>
 
-          <span className="rounded-full bg-cyan-500/10 px-3 py-1 text-xs font-semibold text-cyan-300">
-            AI Personalized
-          </span>
+          <div className="flex items-center gap-3">
+            <StrideLogo width={104} />
+            <span className="rounded-full bg-cyan-500/10 px-3 py-1 text-xs font-semibold text-cyan-300">
+              AI Personalized
+            </span>
+          </div>
         </header>
 
         {/* Hero */}
@@ -101,9 +300,8 @@ export default function PersonalizedPage() {
           </h1>
 
           <p className="mt-5 text-lg leading-8 text-zinc-400">
-            STRIDE analyzed your quiz performance and created
-            a learning experience focused on the areas where you
-            need the most practice.
+            STRIDE looked at your real progress across every topic and
+            built this lesson around what you actually need to work on.
           </p>
         </section>
 
@@ -111,7 +309,7 @@ export default function PersonalizedPage() {
         <section className="mt-8 grid gap-4 sm:grid-cols-2">
           <div className="rounded-2xl border border-zinc-800 bg-zinc-900 p-5">
             <p className="text-sm text-zinc-500">
-              Previous quiz score
+              {topic} score
             </p>
 
             <p className="mt-2 text-3xl font-bold">
@@ -125,7 +323,7 @@ export default function PersonalizedPage() {
             </p>
 
             <p className="mt-2 text-xl font-bold text-cyan-300">
-              {focus}
+              {weakConcept || topic}
             </p>
           </div>
         </section>
@@ -144,7 +342,7 @@ export default function PersonalizedPage() {
               </p>
 
               <h2 className="font-bold">
-                Let&apos;s make this easier.
+                {category} · {topic}
               </h2>
             </div>
           </div>
@@ -183,39 +381,61 @@ export default function PersonalizedPage() {
             </div>
           )}
 
-          {!loading && !error && (
-            <div className="mt-7">
-              <div className="whitespace-pre-wrap text-[16px] leading-8 text-zinc-300">
-                {lesson}
-              </div>
+          {!loading && !error && lesson && (
+            <div className="mt-7 space-y-6">
+              <h3 className="text-2xl font-bold text-white">
+                {lesson.title}
+              </h3>
+
+              {lesson.introduction && (
+                <p className="leading-8 text-zinc-300">
+                  {lesson.introduction}
+                </p>
+              )}
+
+              {lesson.analogy && (
+                <div className="rounded-xl border border-cyan-500/10 bg-cyan-950/20 p-4">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-cyan-400">
+                    Think of it like this
+                  </p>
+                  <p className="mt-2 leading-7 text-zinc-300">
+                    {lesson.analogy}
+                  </p>
+                </div>
+              )}
+
+              {lesson.sections?.map((section, index) => (
+                <div key={index}>
+                  <h4 className="text-lg font-semibold text-white">
+                    {section.heading}
+                  </h4>
+                  <p className="mt-2 leading-7 text-zinc-300">
+                    {section.content}
+                  </p>
+                </div>
+              ))}
+
+              {lesson.keyPoints?.length > 0 && (
+                <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+                    Key points
+                  </p>
+                  <ul className="mt-3 space-y-2">
+                    {lesson.keyPoints.map((point, index) => (
+                      <li
+                        key={index}
+                        className="flex gap-2 text-sm leading-6 text-zinc-300"
+                      >
+                        <span className="text-cyan-400">◆</span>
+                        {point}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
           )}
         </section>
-
-        {/* Focus areas */}
-        {weakConcepts.length > 0 && (
-          <section className="mt-6 rounded-2xl border border-zinc-800 bg-zinc-900 p-6">
-            <h2 className="text-xl font-bold">
-              Your focus areas
-            </h2>
-
-            <p className="mt-2 text-sm leading-6 text-zinc-400">
-              STRIDE identified these areas from your quiz
-              performance.
-            </p>
-
-            <div className="mt-5 flex flex-wrap gap-2">
-              {weakConcepts.map((concept) => (
-                <span
-                  key={concept}
-                  className="rounded-full bg-cyan-500/15 px-4 py-2 text-sm font-medium text-cyan-200"
-                >
-                  {concept}
-                </span>
-              ))}
-            </div>
-          </section>
-        )}
 
         {/* Learning check */}
         <section className="mt-6 rounded-2xl border border-zinc-800 bg-zinc-900 p-6">
@@ -231,21 +451,23 @@ export default function PersonalizedPage() {
               </h2>
 
               <p className="mt-3 leading-7 text-zinc-400">
-                Your response helps STRIDE decide what to teach
-                you next.
+                Your response updates your real progress and shapes what
+                STRIDE teaches you next.
               </p>
 
               <div className="mt-6 grid gap-3 sm:grid-cols-2">
                 <button
-                  onClick={() => setUnderstood(true)}
-                  className="rounded-xl bg-white px-5 py-4 font-semibold text-zinc-950 hover:bg-zinc-200"
+                  onClick={() => recordLearningCheck("understood")}
+                  disabled={!lesson || saving}
+                  className="rounded-xl bg-white px-5 py-4 font-semibold text-zinc-950 transition hover:bg-zinc-200 disabled:opacity-50"
                 >
                   ✓ I understand
                 </button>
 
                 <button
-                  onClick={() => setUnderstood(true)}
-                  className="rounded-xl border border-zinc-700 px-5 py-4 font-semibold text-zinc-100 hover:border-cyan-500"
+                  onClick={() => recordLearningCheck("needs_more")}
+                  disabled={!lesson || saving}
+                  className="rounded-xl border border-zinc-700 px-5 py-4 font-semibold text-zinc-100 transition hover:border-cyan-500 disabled:opacity-50"
                 >
                   I need another explanation
                 </button>
@@ -258,11 +480,15 @@ export default function PersonalizedPage() {
               </div>
 
               <h2 className="mt-4 text-2xl font-bold">
-                Nice work!
+                {understood === "understood" ? "Nice work!" : "Got it."}
               </h2>
 
               <p className="mt-2 text-zinc-400">
-                STRIDE has recorded your learning response.
+                {understood === "understood"
+                  ? "Your progress on this topic just moved forward."
+                  : `STRIDE will keep focusing on ${
+                      weakConcept || lesson?.topic || "this concept"
+                    } next time.`}
               </p>
 
               <a

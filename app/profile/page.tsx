@@ -1,5 +1,7 @@
 "use client";
 
+import StrideLogo from "../../components/brand/StrideLogo";
+
 import { useEffect, useState } from "react";
 
 type UserProfile = {
@@ -272,9 +274,7 @@ export default function ProfilePage() {
               ← Dashboard
             </a>
 
-            <div className="text-xl font-bold tracking-tight">
-              stride<span className="text-cyan-400">.</span>
-            </div>
+            <StrideLogo width={128} />
           </header>
 
           <section className="mt-12">
@@ -420,9 +420,7 @@ export default function ProfilePage() {
               ← Back
             </a>
 
-            <div className="text-xl font-bold tracking-tight">
-              stride<span className="text-cyan-400">.</span>
-            </div>
+            <StrideLogo width={128} />
           </header>
 
           <section className="mt-20">
@@ -536,9 +534,7 @@ export default function ProfilePage() {
             ← Back
           </a>
 
-          <div className="text-xl font-bold tracking-tight">
-            stride<span className="text-cyan-400">.</span>
-          </div>
+          <StrideLogo variant="full" width={220} />
         </header>
 
         <section className="mt-16">

@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import StrideLogo from "../../components/brand/StrideLogo";
+
+import { useEffect, useState } from "react";
 
 const questions = [
   {
@@ -61,6 +63,24 @@ const questions = [
 ];
 
 export default function QuizPage() {
+  const [userId, setUserId] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem("stride_profile");
+
+      if (stored) {
+        const parsed = JSON.parse(stored);
+
+        if (parsed?.id) {
+          setUserId(parsed.id);
+        }
+      }
+    } catch {
+      // Ignore invalid profile data.
+    }
+  }, []);
+
   const [current, setCurrent] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const [answers, setAnswers] = useState<number[]>([]);
@@ -89,7 +109,7 @@ export default function QuizPage() {
   }
 
   if (finished) {
-    return <Results answers={answers} />;
+    return <Results answers={answers} userId={userId} />;
   }
 
   return (
@@ -104,9 +124,12 @@ export default function QuizPage() {
             ← Lesson
           </a>
 
-          <span className="rounded-full bg-cyan-500/10 px-3 py-1 text-xs font-semibold text-cyan-300">
-            Adaptive Quiz
-          </span>
+          <div className="flex items-center gap-3">
+            <StrideLogo width={104} />
+            <span className="rounded-full bg-cyan-500/10 px-3 py-1 text-xs font-semibold text-cyan-300">
+              Adaptive Quiz
+            </span>
+          </div>
         </header>
 
         {/* Progress */}
@@ -215,7 +238,17 @@ export default function QuizPage() {
   );
 }
 
-function Results({ answers }: { answers: number[] }) {
+const QUIZ_CATEGORY = "Blockchain";
+const QUIZ_TOPIC = "Proof of Stake";
+const QUIZ_LESSON_ID = "quiz:blockchain-fundamentals";
+
+function Results({
+  answers,
+  userId,
+}: {
+  answers: number[];
+  userId: string | null;
+}) {
   const score = answers.reduce(
     (total, answer, index) =>
       total + (answer === questions[index].answer ? 1 : 0),
@@ -249,6 +282,83 @@ function Results({ answers }: { answers: number[] }) {
   const weakConcepts = Object.entries(conceptResults)
     .filter(([_, value]) => value.correct / value.total < 0.5)
     .map(([concept]) => concept);
+
+  const [saveState, setSaveState] = useState<
+    "idle" | "saving" | "saved" | "error"
+  >("idle");
+
+  useEffect(() => {
+    if (!userId || saveState !== "idle") return;
+
+    async function saveResults() {
+      setSaveState("saving");
+
+      try {
+        const weakConcept = weakConcepts[0] ?? "";
+
+        await Promise.all([
+          fetch("/api/progress", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              userId,
+              category: QUIZ_CATEGORY,
+              topic: QUIZ_TOPIC,
+              progress: percentage,
+              score: percentage,
+              weakConcept,
+              lastLessonId: QUIZ_LESSON_ID,
+            }),
+          }),
+          fetch("/api/learning-history", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              userId,
+              category: QUIZ_CATEGORY,
+              topic: QUIZ_TOPIC,
+              difficulty: "beginner",
+              score: percentage,
+              weakConcept,
+              strength:
+                weakConcepts.length === 0
+                  ? "Strong grasp of blockchain consensus fundamentals."
+                  : "",
+              lessonTitle: "Blockchain Fundamentals Quiz",
+              lessonId: QUIZ_LESSON_ID,
+            }),
+          }),
+        ]);
+
+        // Join is idempotent server-side (ON CONFLICT DO UPDATE), so it's
+        // safe to call every time before recording activity.
+        await fetch("/api/challenge", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ userId, action: "join" }),
+        });
+
+        await fetch("/api/challenge", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            userId,
+            action: "activity",
+            type: "quiz_passed",
+            score: percentage,
+            metadata: { activityId: QUIZ_LESSON_ID },
+          }),
+        });
+
+        setSaveState("saved");
+      } catch (error) {
+        console.error("Quiz save error:", error);
+        setSaveState("error");
+      }
+    }
+
+    saveResults();
+  }, [userId, saveState, percentage, weakConcepts]);
 
   return (
     <main className="min-h-screen bg-zinc-950 text-zinc-100">
@@ -349,26 +459,30 @@ function Results({ answers }: { answers: number[] }) {
           </div>
         </section>
 
+        {/* Save status */}
+        {userId ? (
+          <p className="mt-6 text-center text-xs text-zinc-500">
+            {saveState === "saving" && "Saving your results…"}
+            {saveState === "saved" &&
+              "Saved — this counts toward your progress and this month's challenge."}
+            {saveState === "error" &&
+              "Couldn't save your results. Check your connection and try again."}
+          </p>
+        ) : (
+          <p className="mt-6 text-center text-xs text-amber-300/80">
+            Create a profile to save this result to your progress and the
+            monthly challenge.
+          </p>
+        )}
+
         {/* Personalized learning */}
-        <section className="mt-6">
-          <button
-            className="w-full rounded-xl bg-white px-5 py-4 font-semibold text-zinc-950 transition hover:bg-zinc-200"
-            onClick={() => {
-              localStorage.setItem(
-                "adaptlearn_weak_concepts",
-                JSON.stringify(weakConcepts),
-              );
-
-              localStorage.setItem(
-                "adaptlearn_score",
-                JSON.stringify(percentage),
-              );
-
-              window.location.href = "/personalized";
-            }}
+        <section className="mt-4">
+          <a
+            href="/personalized"
+            className="block w-full rounded-xl bg-white px-5 py-4 text-center font-semibold text-zinc-950 transition hover:bg-zinc-200"
           >
             Create My Personalized Lesson →
-          </button>
+          </a>
         </section>
 
         <a
