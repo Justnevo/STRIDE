@@ -15,6 +15,7 @@ type ProgressRecord = {
   topic: string;
   category: string | null;
   progress: number;
+  weakConcept: string | null;
   updatedAt: string;
 };
 
@@ -182,12 +183,25 @@ export default function Home() {
           </div>
 
           {initial && (
-            <a
-              href="/profile"
-              className="flex h-11 w-11 items-center justify-center rounded-full border border-zinc-800 bg-zinc-900 text-sm font-bold text-cyan-300 transition hover:border-cyan-500"
-            >
-              {initial}
-            </a>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  localStorage.removeItem("stride_profile");
+                  window.location.href = "/profile";
+                }}
+                className="text-xs font-medium text-zinc-500 transition hover:text-red-300"
+              >
+                Sign out
+              </button>
+
+              <a
+                href="/profile"
+                className="flex h-11 w-11 items-center justify-center rounded-full border border-zinc-800 bg-zinc-900 text-sm font-bold text-cyan-300 transition hover:border-cyan-500"
+              >
+                {initial}
+              </a>
+            </div>
           )}
         </header>
 
@@ -286,10 +300,31 @@ export default function Home() {
               {continueTopicData.next}
             </h4>
 
-            <p className="mt-2 max-w-xl leading-6 text-zinc-400">
-              Stride will pick up right where you left off and adapt this
-              lesson to your latest results.
-            </p>
+            {(() => {
+              const record = findProgressRecord(continueTopicData.name);
+
+              if (!record?.weakConcept) {
+                return (
+                  <p className="mt-2 max-w-xl leading-6 text-zinc-400">
+                    Stride will pick up right where you left off and adapt
+                    this lesson to your latest results.
+                  </p>
+                );
+              }
+
+              return (
+                <div className="mt-3 inline-flex max-w-xl items-start gap-2 rounded-xl border border-amber-400/20 bg-amber-400/[0.06] px-4 py-3">
+                  <span className="mt-0.5 text-amber-300">◆</span>
+                  <p className="text-sm leading-6 text-zinc-300">
+                    Stride noticed you're still working on{" "}
+                    <span className="font-semibold text-amber-200">
+                      {record.weakConcept}
+                    </span>
+                    . Your next lesson will reinforce it before moving on.
+                  </p>
+                </div>
+              );
+            })()}
 
             <div className="mt-6">
               <div className="mb-2 flex justify-between text-xs">

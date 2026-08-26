@@ -25,6 +25,13 @@ export default function ProfilePage() {
 
   const [developmentCode, setDevelopmentCode] = useState("");
 
+  const [stats, setStats] = useState({
+    streak: 0,
+    accuracy: 0,
+    lessons: 0,
+    mastered: 0,
+  });
+
   useEffect(() => {
     const stored = localStorage.getItem("stride_profile");
 
@@ -38,6 +45,24 @@ export default function ProfilePage() {
 
         if (saved.emailVerified) {
           setStep("done");
+
+          if (saved.id) {
+            fetch(`/api/stats?userId=${encodeURIComponent(saved.id)}`)
+              .then((res) => (res.ok ? res.json() : null))
+              .then((data) => {
+                if (data) {
+                  setStats({
+                    streak: Number(data.streak ?? 0),
+                    accuracy: Number(data.accuracy ?? 0),
+                    lessons: Number(data.lessons ?? 0),
+                    mastered: Number(data.mastered ?? 0),
+                  });
+                }
+              })
+              .catch(() => {
+                // Non-fatal — the journey section just shows zeros.
+              });
+          }
         } else {
           setStep("verify");
         }
@@ -304,25 +329,25 @@ export default function ProfilePage() {
               <div className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <ProfileStat
                   label="Streak"
-                  value="0"
+                  value={String(stats.streak)}
                   suffix="days"
                 />
 
                 <ProfileStat
                   label="Lessons"
-                  value="0"
+                  value={String(stats.lessons)}
                   suffix=""
                 />
 
                 <ProfileStat
                   label="Accuracy"
-                  value="0"
+                  value={String(stats.accuracy)}
                   suffix="%"
                 />
 
                 <ProfileStat
                   label="Mastered"
-                  value="0"
+                  value={String(stats.mastered)}
                   suffix=""
                 />
               </div>
