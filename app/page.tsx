@@ -2,6 +2,7 @@
 
 import StrideLogo from "../components/brand/StrideLogo";
 import StrideIcon from "../components/brand/StrideIcon";
+import Landing from "../components/marketing/Landing";
 
 import { useEffect, useState } from "react";
 
@@ -46,7 +47,6 @@ const topics = [
 ];
 
 export default function Home() {
-  const [selectedTopic, setSelectedTopic] = useState("Blockchain");
   const [initial, setInitial] = useState("");
   const [profile, setProfile] = useState<Profile | null>(null);
   const [progress, setProgress] = useState<ProgressRecord[]>([]);
@@ -141,13 +141,8 @@ export default function Home() {
     return record ? Math.max(0, Math.min(100, record.progress)) : 0;
   }
 
-  const selectedProgress = getTopicProgress(selectedTopic);
-
-  const selectedTopicData =
-    topics.find((topic) => topic.name === selectedTopic) ?? topics[0];
-
   // "Continue learning" should surface whichever topic the learner most
-  // recently made progress in, falling back to the selected topic if they
+  // recently made progress in, falling back to the first topic if they
   // have no history yet, instead of a hardcoded "Blockchain" placeholder.
   const mostRecentProgress = [...progress].sort(
     (a, b) =>
@@ -159,14 +154,32 @@ export default function Home() {
       (topic) =>
         topic.name.toLowerCase() ===
         (mostRecentProgress?.category ?? "").toLowerCase(),
-    ) ?? selectedTopicData;
+    ) ?? topics[0];
 
   const continueProgress = getTopicProgress(continueTopicData.name);
+
+  function topicActionLabel(topicProgress: number) {
+    if (topicProgress >= 100) return "Review concepts";
+    if (topicProgress > 0) return "Continue lesson";
+    return "Start lesson";
+  }
 
   function lessonHref(topic: { name: string; next: string }) {
     return `/lesson?category=${encodeURIComponent(
       topic.name,
     )}&topic=${encodeURIComponent(topic.next)}`;
+  }
+
+  if (!loading && !profile) {
+    return <Landing />;
+  }
+
+  if (loading) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[#08090d]">
+        <StrideIcon size={56} className="animate-pulse" />
+      </main>
+    );
   }
 
   return (
@@ -175,12 +188,12 @@ export default function Home() {
 
         {/* Header */}
         <header className="sticky top-4 z-40 flex items-center justify-between rounded-2xl border border-zinc-800/80 bg-[#0d1119]/90 px-4 py-3 shadow-2xl shadow-black/20 backdrop-blur-xl sm:px-5">
-          <StrideLogo width={154} href="/" />
+          <StrideLogo width={120} href="/" />
 
           <nav className="hidden items-center gap-1 md:flex">
             <a href="#paths" className="rounded-xl px-4 py-2 text-sm font-medium text-zinc-400 transition hover:bg-white/5 hover:text-white">Learn</a>
             <a href="/challenge" className="rounded-xl px-4 py-2 text-sm font-medium text-zinc-400 transition hover:bg-white/5 hover:text-white">Challenge</a>
-            <a href="/personalized" className="rounded-xl px-4 py-2 text-sm font-medium text-zinc-400 transition hover:bg-white/5 hover:text-white">Personalized</a>
+            <a href="/personalized" className="rounded-xl px-4 py-2 text-sm font-medium text-zinc-400 transition hover:bg-white/5 hover:text-white">Next lesson</a>
           </nav>
 
           {initial && (
@@ -220,8 +233,8 @@ export default function Home() {
             </h2>
 
             <p className="mt-4 max-w-xl text-base leading-7 text-zinc-400">
-              Stride adapts your learning journey as you improve, helping you
-              understand concepts and move forward instead of starting over.
+              Every lesson is built from your last result, so you spend
+              time on what you&rsquo;re actually getting wrong.
             </p>
 
             <div className="mt-6 flex flex-wrap gap-3">
@@ -237,14 +250,6 @@ export default function Home() {
               >
                 View learning plan
               </a>
-              {!profile && !loading && (
-                <a
-                  href="/profile"
-                  className="inline-flex items-center rounded-xl border border-cyan-500/30 bg-cyan-400/5 px-5 py-3 text-sm font-semibold text-cyan-300 transition hover:border-cyan-400 hover:bg-cyan-400/10"
-                >
-                  Create your profile
-                </a>
-              )}
             </div>
           </div>
         </section>
@@ -306,37 +311,34 @@ export default function Home() {
             </div>
 
             <div>
-            <p className="text-sm text-zinc-500">
-              Next up
-            </p>
-
-            <h4 className="mt-2 text-2xl font-semibold">
-              {continueTopicData.next}
-            </h4>
-
             {(() => {
               const record = findProgressRecord(continueTopicData.name);
 
               if (!record?.weakConcept) {
                 return (
-                  <p className="mt-2 max-w-xl leading-6 text-zinc-400">
-                    Stride will pick up right where you left off and adapt
-                    this lesson to your latest results.
-                  </p>
+                  <>
+                    <p className="text-sm text-zinc-500">Next up</p>
+                    <h4 className="mt-2 text-2xl font-semibold">
+                      {continueTopicData.next}
+                    </h4>
+                    <p className="mt-2 max-w-xl leading-6 text-zinc-400">
+                      Stride will pick up right where you left off and
+                      adapt this lesson to your latest results.
+                    </p>
+                  </>
                 );
               }
 
               return (
-                <div className="mt-3 inline-flex max-w-xl items-start gap-2 rounded-xl border border-amber-400/20 bg-amber-400/[0.06] px-4 py-3">
-                  <span className="mt-0.5 text-amber-300">◆</span>
-                  <p className="text-sm leading-6 text-zinc-300">
-                    Stride noticed you're still working on{" "}
-                    <span className="font-semibold text-amber-200">
-                      {record.weakConcept}
-                    </span>
-                    . Your next lesson will reinforce it before moving on.
+                <>
+                  <p className="text-sm text-zinc-500">Your next step</p>
+                  <h4 className="mt-2 text-2xl font-bold text-cyan-300">
+                    Master {record.weakConcept}
+                  </h4>
+                  <p className="mt-2 max-w-xl leading-6 text-zinc-400">
+                    STRIDE identified this as a weak concept.
                   </p>
-                </div>
+                </>
               );
             })()}
 
@@ -367,7 +369,7 @@ export default function Home() {
             >
               {continueProgress >= 100
                 ? "Review lesson →"
-                : "Continue lesson →"}
+                : "Start next lesson →"}
             </a>
             </div>
           </div>
@@ -461,44 +463,24 @@ export default function Home() {
 
           <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {topics.map((topic) => {
-              const selected = selectedTopic === topic.name;
               const topicProgress = getTopicProgress(topic.name);
 
               return (
-                <button
+                <a
                   key={topic.name}
-                  type="button"
-                  onClick={() => setSelectedTopic(topic.name)}
-                  className={`group rounded-2xl border p-5 text-left shadow-sm transition duration-200 hover:-translate-y-0.5 ${
-                    selected
-                      ? "border-cyan-500/60 bg-cyan-400/[0.06]"
-                      : "border-zinc-800 bg-zinc-950 hover:border-zinc-700"
-                  }`}
+                  href={lessonHref(topic)}
+                  className="group rounded-2xl border border-zinc-800 bg-white/[0.03] p-5 text-left shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-cyan-500/40"
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-4">
-                      <span
-                        className={`flex h-11 w-11 items-center justify-center rounded-xl text-lg transition ${
-                          selected
-                            ? "bg-cyan-400/10 text-cyan-300"
-                            : "bg-zinc-900 text-zinc-400"
-                        }`}
-                      >
+                      <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-zinc-900 text-lg text-zinc-400 transition group-hover:bg-cyan-400/10 group-hover:text-cyan-300">
                         {topic.icon}
                       </span>
 
-                      <div>
-                        <h4 className="font-semibold">
-                          {topic.name}
-                        </h4>
-
-                        <p className="mt-1 text-xs text-zinc-500">
-                          Next: {topic.next}
-                        </p>
-                      </div>
+                      <h4 className="font-semibold">{topic.name}</h4>
                     </div>
 
-                    <span className="text-sm font-semibold text-zinc-400">
+                    <span className="text-sm font-semibold text-cyan-300">
                       {topicProgress}%
                     </span>
                   </div>
@@ -511,40 +493,13 @@ export default function Home() {
                       }}
                     />
                   </div>
-                </button>
+
+                  <p className="mt-4 text-sm font-medium text-zinc-400 transition group-hover:text-white">
+                    {topicActionLabel(topicProgress)} →
+                  </p>
+                </a>
               );
             })}
-          </div>
-
-          <div className="mt-4 rounded-2xl border border-zinc-800 bg-zinc-950 px-5 py-4">
-            <p className="text-xs uppercase tracking-widest text-zinc-600">
-              Selected path
-            </p>
-
-            <div className="mt-2 flex items-center justify-between">
-              <div>
-                <p className="font-semibold text-white">
-                  {selectedTopicData.name}
-                </p>
-
-                <p className="mt-1 text-xs text-zinc-500">
-                  Next: {selectedTopicData.next}
-                </p>
-              </div>
-
-              <span className="text-lg font-bold text-cyan-300">
-                {selectedProgress}%
-              </span>
-            </div>
-
-            <a
-              href={lessonHref(selectedTopicData)}
-              className="mt-4 inline-flex rounded-xl bg-cyan-400 px-5 py-2.5 text-sm font-bold text-black transition hover:bg-cyan-300"
-            >
-              {selectedProgress >= 100
-                ? "Review lesson →"
-                : "Start lesson →"}
-            </a>
           </div>
         </section>
 
@@ -558,7 +513,7 @@ export default function Home() {
           />
 
           <NavItem
-            href={lessonHref(selectedTopicData)}
+            href={lessonHref(continueTopicData)}
             label="Learn"
             icon="◈"
           />
@@ -577,7 +532,7 @@ export default function Home() {
         </nav>
 
         <footer className="mt-16 border-t border-zinc-900 pt-6 text-center text-xs text-zinc-600">
-          <span className="font-semibold tracking-wide text-zinc-500">STRIDE</span> — Learn at your pace. Keep moving.
+          Every lesson reflects your last result.
         </footer>
       </div>
     </main>

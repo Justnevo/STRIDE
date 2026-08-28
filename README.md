@@ -1,74 +1,72 @@
-# stride.
+# STRIDE
 
-An AI-powered personalized learning platform. STRIDE doesn't just hand you lessons — it watches how you perform, figures out exactly what you're weak on, and generates your next lesson to specifically target that gap.
+STRIDE is a website that teaches you things using AI. It picks lessons based on what you already know, not the same lesson for everyone.
 
-## The problem
+## How it works, in plain words
 
-Most online learning is one-size-fits-all: static lesson banks, generic quizzes, no real feedback on *why* you got something wrong. Learners plateau because the material doesn't adapt to them.
+1. You pick a topic. For example: AI, Blockchain, Web Development, or Math.
+2. The AI writes a lesson for you, right then. It is not a lesson someone wrote ahead of time and saved in a file.
+3. You answer some questions about the lesson.
+4. The AI checks your answers, even if you typed a full sentence instead of picking A, B, C, or D.
+5. The AI tells you what you got right and what you are still confused about.
+6. Next time you open a lesson on that same topic, it focuses on the thing you were confused about.
+7. Your progress is saved, so you can see how you are doing over time.
+8. There is also a monthly challenge where you earn points and see how you rank against other people.
 
-## What STRIDE does
+That is the whole idea: learn something, get checked, find out what you're weak on, and the next lesson fixes that weak spot.
 
-1. **Pick a topic** — AI, Blockchain, Web Development, or Mathematics.
-2. **AI generates a lesson** on the fly for that topic, tailored to your current score and previously identified weak concept — not a static, pre-written lesson bank.
-3. **Answer questions** — multiple choice or written answers.
-4. **AI evaluates your answers**, including free-text responses, and identifies a specific strength and a specific weak concept (e.g. not just "you're bad at neural networks," but "you specifically struggle with backpropagation").
-5. **Progress is saved per topic**, and the next lesson you generate for that topic is built to reinforce whatever you're weakest on.
-6. **Compete** in a monthly challenge and leaderboard alongside your personal learning path.
+## What is actually in this project
 
-The core loop:
+- **Next.js**, **React**, and **TypeScript** for the website itself.
+- **PostgreSQL** as the database. It stores your name, your progress, your quiz history, and your challenge points.
+- **OpenRouter** to talk to the AI. This is what writes your lessons and checks your answers. If the AI service has a problem, the app can automatically try a second backup key so it still works.
+- **Tailwind CSS** for styling.
+- **Nodemailer** to send a verification code to your email when you sign up. If email is not set up, the app just shows you the code on screen instead, so you can still use it.
+- The app is hosted on **Vercel**.
 
-```
-Lesson → Answer → AI Evaluation → Weak Concept Identified → Next Lesson Adapts → Repeat
-```
-
-## Tech stack
-
-- **Next.js 16** (App Router) + **React 19** + **TypeScript**
-- **PostgreSQL** for user profiles, progress, and learning history
-- **OpenRouter** for AI lesson generation and answer evaluation, with automatic fallback between two API keys if one is rate-limited or fails
-- **Tailwind CSS**
-- **Nodemailer** for email verification (falls back to an in-response development code when SMTP isn't configured, so the app is fully testable without email setup)
-- Deployed on **Vercel**
-
-## Project structure
+## What each folder does
 
 ```
 app/
-  page.tsx            -> Dashboard: topic selection, progress, continue-learning
-  lesson/             -> AI-generated lesson + question flow
-  quiz/               -> Quiz mode
-  challenge/          -> Monthly challenge + leaderboard
-  personalized/       -> Learning-path / mastery overview
-  profile/            -> Profile creation + email verification
+  page.tsx            -> The main page. Shows a landing page if you have no
+                          profile yet, or your dashboard if you do.
+  lesson/             -> Where a lesson is generated and where you answer it
+  quiz/               -> A quiz you can take
+  challenge/          -> The monthly challenge and leaderboard
+  personalized/       -> Shows a lesson built around your weakest topic
+  profile/            -> Where you create your account and verify your email
   api/
-    generate/         -> AI lesson generation (OpenRouter)
-    evaluate/         -> AI answer evaluation (OpenRouter)
-    profile/          -> User creation + verification
-    progress/         -> Per-topic progress read/write
-    learning-history/ -> Long-term learning record
-    challenge/        -> Challenge participation + scoring
-    setup/            -> One-time DB schema initialization
-    demo-seed/        -> Optional: seed realistic demo progress for showcasing
+    generate/         -> Asks the AI to write a lesson
+    evaluate/         -> Asks the AI to check your answer
+    profile/          -> Creates your account, checks your verification code
+    progress/         -> Saves and loads how far you've gotten in each topic
+    learning-history/ -> Keeps a record of every lesson you've completed
+    challenge/        -> Handles joining the challenge and counting points
+    setup/            -> Sets up the database tables. You run this once.
+components/
+  brand/              -> The STRIDE logo and icon, used across the app
+  marketing/          -> The landing page shown to people who haven't signed up
 lib/
-  ai.ts               -> Shared OpenRouter client: timeout handling,
-                          malformed-JSON retry, and multi-key fallback
-  db.ts               -> Postgres connection pool
+  ai.ts               -> The code that actually talks to the AI, including
+                          retrying if something goes wrong
+  db.ts               -> Connects to the database
 ```
 
-## Running it locally
+## Running it on your own computer
+
+Install everything first:
 
 ```bash
 npm install
 ```
 
-Create a `.env.local` with:
+Make a file called `.env.local` and put this inside it, filled in with your own values:
 
 ```
-DATABASE_URL=postgresql://user:password@host:5432/dbname
-OPENROUTER_API_KEY=your_key
-OPENROUTER_API_KEY_2=optional_fallback_key
+DATABASE_URL=your_postgres_connection_string
+OPENROUTER_API_KEY=your_openrouter_key
+OPENROUTER_API_KEY_2=a_second_key_as_backup_if_you_have_one
 
-# Optional -- omit to use development verification codes instead
 SMTP_HOST=
 SMTP_PORT=
 SMTP_USER=
@@ -76,15 +74,18 @@ SMTP_PASS=
 SMTP_FROM=
 ```
 
-Then:
+You can leave the `SMTP_` lines empty. If you do, the app will just show your verification code on the screen instead of emailing it, so everything still works.
+
+Then start it:
 
 ```bash
 npm run dev
 ```
 
-Visit `/api/setup` once to create the database tables, then use the app normally starting from `/profile`.
+The very first time, open this page once in your browser to create the database tables:
 
-## Notes on the AI layer
+```
+/api/setup
+```
 
-- Lesson generation and evaluation both go through `lib/ai.ts`, which handles request timeouts, retries malformed JSON responses from the model, and automatically falls back to a second API key if the first one is rate-limited or rejected -- so a single provider hiccup doesn't take down the whole app.
-- If `SMTP_*` variables aren't set, profile creation still works end-to-end -- the verification code is returned directly in the API response instead of emailed, which keeps local development and demoing frictionless.
+After that, go to `/profile` and create an account to start using the app.

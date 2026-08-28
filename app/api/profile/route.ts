@@ -45,7 +45,7 @@ This code expires in 10 minutes.
 
 If you did not request this code, you can ignore this email.
 
-— Stride`,
+Stride`,
     html: `
       <div style="font-family:Arial,sans-serif;max-width:600px;margin:auto">
         <h1>stride<span style="color:#22d3ee">.</span></h1>
@@ -70,7 +70,7 @@ If you did not request this code, you can ignore this email.
 
         <p>If you did not request this code, you can ignore this email.</p>
 
-        <p>— Stride</p>
+        <p>Stride</p>
       </div>
     `,
   });

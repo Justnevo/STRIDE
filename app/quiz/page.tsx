@@ -113,21 +113,21 @@ export default function QuizPage() {
   }
 
   return (
-    <main className="min-h-screen bg-zinc-950 text-zinc-100">
+    <main className="min-h-screen bg-[#08090d] text-zinc-100">
       <div className="mx-auto max-w-3xl px-5 py-8">
         {/* Header */}
-        <header className="mb-8 flex items-center justify-between">
+        <header className="sticky top-4 z-40 mb-8 flex items-center justify-between rounded-2xl border border-zinc-800/80 bg-[#0d1119]/90 px-4 py-3 shadow-2xl shadow-black/20 backdrop-blur-xl sm:px-5">
           <a
-            href="/lesson"
+            href="/"
             className="text-sm font-medium text-zinc-400 hover:text-zinc-100"
           >
-            ← Lesson
+            ← Dashboard
           </a>
 
           <div className="flex items-center gap-3">
-            <StrideLogo width={104} />
+            <StrideLogo width={120} />
             <span className="rounded-full bg-cyan-500/10 px-3 py-1 text-xs font-semibold text-cyan-300">
-              Adaptive Quiz
+              Quiz
             </span>
           </div>
         </header>
@@ -280,7 +280,7 @@ function Results({
   );
 
   const weakConcepts = Object.entries(conceptResults)
-    .filter(([_, value]) => value.correct / value.total < 0.5)
+    .filter(([, value]) => value.correct / value.total < 0.5)
     .map(([concept]) => concept);
 
   const [saveState, setSaveState] = useState<
@@ -361,7 +361,7 @@ function Results({
   }, [userId, saveState, percentage, weakConcepts]);
 
   return (
-    <main className="min-h-screen bg-zinc-950 text-zinc-100">
+    <main className="min-h-screen bg-[#08090d] text-zinc-100">
       <div className="mx-auto max-w-3xl px-5 py-10">
         <div className="text-center">
           <p className="text-sm font-semibold uppercase tracking-wider text-cyan-400">
@@ -416,8 +416,8 @@ function Results({
               </div>
 
               <p className="mt-5 leading-7 text-zinc-300">
-                STRIDE can use these results to create a personalized
-                lesson focused specifically on your weak areas.
+                STRIDE can use these results to build a lesson focused
+                specifically on your weak areas.
               </p>
             </>
           ) : (
@@ -464,7 +464,7 @@ function Results({
           <p className="mt-6 text-center text-xs text-zinc-500">
             {saveState === "saving" && "Saving your results…"}
             {saveState === "saved" &&
-              "Saved — this counts toward your progress and this month's challenge."}
+              "Saved. This counts toward your progress and this month's challenge."}
             {saveState === "error" &&
               "Couldn't save your results. Check your connection and try again."}
           </p>
@@ -475,13 +475,13 @@ function Results({
           </p>
         )}
 
-        {/* Personalized learning */}
+        {/* Next lesson */}
         <section className="mt-4">
           <a
             href="/personalized"
             className="block w-full rounded-xl bg-white px-5 py-4 text-center font-semibold text-zinc-950 transition hover:bg-zinc-200"
           >
-            Create My Personalized Lesson →
+            Build My Next Lesson →
           </a>
         </section>
 

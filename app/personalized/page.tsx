@@ -156,7 +156,7 @@ export default function PersonalizedPage() {
         setError(
           err instanceof Error
             ? err.message
-            : "We couldn't generate your personalized lesson.",
+            : "We couldn't generate your lesson.",
         );
       } finally {
         setLoading(false);
@@ -240,12 +240,12 @@ export default function PersonalizedPage() {
 
   if (profileChecked && !userId) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-zinc-950 px-5 text-center text-zinc-100">
+      <main className="flex min-h-screen items-center justify-center bg-[#08090d] px-5 text-center text-zinc-100">
         <div>
           <StrideLogo width={140} className="mx-auto mb-6" />
 
           <h1 className="text-2xl font-bold">
-            Create a profile to get your personalized lesson
+            Create a profile to get your next lesson
           </h1>
 
           <p className="mt-3 max-w-sm text-sm leading-6 text-zinc-400">
@@ -265,11 +265,11 @@ export default function PersonalizedPage() {
   }
 
   return (
-    <main className="min-h-screen bg-zinc-950 text-zinc-100">
+    <main className="min-h-screen bg-[#08090d] text-zinc-100">
       <div className="mx-auto max-w-3xl px-5 py-8">
 
         {/* Header */}
-        <header className="mb-10 flex items-center justify-between">
+        <header className="sticky top-4 z-40 mb-10 flex items-center justify-between rounded-2xl border border-zinc-800/80 bg-[#0d1119]/90 px-4 py-3 shadow-2xl shadow-black/20 backdrop-blur-xl sm:px-5">
           <a
             href="/"
             className="text-sm text-zinc-400 hover:text-zinc-100"
@@ -278,9 +278,9 @@ export default function PersonalizedPage() {
           </a>
 
           <div className="flex items-center gap-3">
-            <StrideLogo width={104} />
+            <StrideLogo width={120} />
             <span className="rounded-full bg-cyan-500/10 px-3 py-1 text-xs font-semibold text-cyan-300">
-              AI Personalized
+              Your next lesson
             </span>
           </div>
         </header>
@@ -357,7 +357,7 @@ export default function PersonalizedPage() {
               </div>
 
               <p className="mt-5 text-center text-sm text-zinc-500">
-                STRIDE is creating your personalized lesson...
+                STRIDE is building your lesson...
               </p>
             </div>
           )}
@@ -502,7 +502,7 @@ export default function PersonalizedPage() {
         </section>
 
         <footer className="mt-10 pb-6 text-center text-xs text-zinc-600">
-          STRIDE • Learning that adapts to you
+          STRIDE • Every lesson reflects your last result
         </footer>
       </div>
     </main>

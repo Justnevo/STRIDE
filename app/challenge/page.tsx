@@ -397,9 +397,9 @@ export default function ChallengePage() {
 
   if (complete) {
     return (
-      <main className="min-h-screen bg-[#09090b] px-5 py-8 pb-32 text-white">
+      <main className="min-h-screen bg-[#08090d] px-5 py-8 pb-32 text-white">
         <div className="mx-auto max-w-2xl">
-          <div className="mb-8 flex items-center justify-between">
+          <div className="sticky top-4 z-40 mb-8 flex items-center justify-between rounded-2xl border border-zinc-800/80 bg-[#0d1119]/90 px-4 py-3 shadow-2xl shadow-black/20 backdrop-blur-xl sm:px-5">
             <Link
               href="/"
               className="rounded-xl border border-white/10 px-4 py-2 text-sm text-white/70 transition hover:bg-white/5"
@@ -407,7 +407,7 @@ export default function ChallengePage() {
               ← Home
             </Link>
 
-            <StrideLogo width={118} />
+            <StrideLogo width={120} />
           </div>
 
           <section className="rounded-3xl border border-white/10 bg-white/[0.03] p-7 text-center shadow-2xl">
@@ -515,7 +515,7 @@ export default function ChallengePage() {
 
             {leaderboard.length === 0 ? (
               <p className="mt-4 text-sm text-white/40">
-                Be the first to score points this month — invite a friend
+                Be the first to score points this month. Invite a friend
                 to join the challenge too.
               </p>
             ) : (
@@ -568,7 +568,7 @@ export default function ChallengePage() {
 
   if (profileChecked && !userId) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#09090b] px-5 text-center text-white">
+      <main className="flex min-h-screen items-center justify-center bg-[#08090d] px-5 text-center text-white">
         <div>
           <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-cyan-400/10 text-3xl">
             🏆
@@ -580,7 +580,7 @@ export default function ChallengePage() {
 
           <p className="mt-3 max-w-sm text-sm leading-6 text-white/50">
             The monthly challenge tracks your points and ranks you against
-            other learners — you'll need a profile first.
+            other learners. You'll need a profile first.
           </p>
 
           <a
@@ -598,9 +598,9 @@ export default function ChallengePage() {
     submitted && selectedAnswer === question.correctAnswer;
 
   return (
-    <main className="min-h-screen bg-[#09090b] px-5 py-8 pb-32 text-white">
+    <main className="min-h-screen bg-[#08090d] px-5 py-8 pb-32 text-white">
       <div className="mx-auto max-w-2xl">
-        <div className="mb-7 flex items-center justify-between">
+        <div className="sticky top-4 z-40 mb-7 flex items-center justify-between rounded-2xl border border-zinc-800/80 bg-[#0d1119]/90 px-4 py-3 shadow-2xl shadow-black/20 backdrop-blur-xl sm:px-5">
           <Link
             href="/"
             className="rounded-xl border border-white/10 px-4 py-2 text-sm text-white/70 transition hover:bg-white/5"
@@ -608,9 +608,12 @@ export default function ChallengePage() {
             ← Home
           </Link>
 
-          <div className="flex items-center gap-2 text-sm text-white/50">
-            <span>🏆</span>
-            {myRank ? `Rank #${myRank} · ${myPoints} pts` : "Monthly Challenge"}
+          <div className="flex items-center gap-3">
+            <StrideLogo width={120} />
+            <span className="flex items-center gap-2 text-sm text-white/50">
+              <span>🏆</span>
+              {myRank ? `#${myRank} · ${myPoints} pts` : "Challenge"}
+            </span>
           </div>
         </div>
 
@@ -794,7 +797,7 @@ export default function ChallengePage() {
         </section>
 
         <footer className="mt-10 text-center text-xs text-white/20">
-          Stride. — Learn at your pace. Keep moving.
+          Every lesson reflects your last result.
         </footer>
       </div>
     </main>

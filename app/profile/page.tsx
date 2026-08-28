@@ -266,7 +266,7 @@ export default function ProfilePage() {
       <main className="min-h-screen bg-[#08090d] text-white">
         <div className="mx-auto max-w-3xl px-5 pb-28 pt-6 sm:px-8">
 
-          <header className="flex items-center justify-between">
+          <header className="sticky top-4 z-40 flex items-center justify-between rounded-2xl border border-zinc-800/80 bg-[#0d1119]/90 px-4 py-3 shadow-2xl shadow-black/20 backdrop-blur-xl sm:px-5">
             <a
               href="/"
               className="text-sm font-medium text-zinc-500 transition hover:text-white"
@@ -274,7 +274,7 @@ export default function ProfilePage() {
               ← Dashboard
             </a>
 
-            <StrideLogo width={128} />
+            <StrideLogo width={120} />
           </header>
 
           <section className="mt-12">
@@ -312,13 +312,13 @@ export default function ProfilePage() {
           )}
 
           <section className="mt-10">
-            <div className="rounded-3xl border border-zinc-800 bg-zinc-950 p-6 sm:p-7">
+            <div className="rounded-3xl border border-zinc-800/80 bg-white/[0.03] p-6 sm:p-7">
               <p className="text-xs font-semibold uppercase tracking-widest text-zinc-500">
-                Your journey
+                Your stats
               </p>
 
               <h2 className="mt-2 text-2xl font-bold">
-                Keep moving forward.
+                Here&rsquo;s how you&rsquo;re doing.
               </h2>
 
               <p className="mt-3 max-w-xl text-sm leading-6 text-zinc-500">
@@ -355,7 +355,7 @@ export default function ProfilePage() {
           </section>
 
           <section className="mt-4 grid gap-4 sm:grid-cols-2">
-            <div className="rounded-3xl border border-zinc-800 bg-zinc-950 p-6">
+            <div className="rounded-3xl border border-zinc-800/80 bg-white/[0.03] p-6">
               <span className="text-2xl">🔥</span>
 
               <h3 className="mt-4 text-lg font-bold">
@@ -374,7 +374,7 @@ export default function ProfilePage() {
               </a>
             </div>
 
-            <div className="rounded-3xl border border-zinc-800 bg-zinc-950 p-6">
+            <div className="rounded-3xl border border-zinc-800/80 bg-white/[0.03] p-6">
               <span className="text-2xl">🏆</span>
 
               <h3 className="mt-4 text-lg font-bold">
@@ -396,7 +396,7 @@ export default function ProfilePage() {
 
           <button
             onClick={logout}
-            className="mt-6 w-full rounded-2xl border border-zinc-800 bg-zinc-950 px-5 py-3 text-sm font-semibold text-zinc-400 transition hover:border-red-500/40 hover:text-red-300"
+            className="mt-6 w-full rounded-2xl border border-zinc-800/80 bg-white/[0.03] px-5 py-3 text-sm font-semibold text-zinc-400 transition hover:border-red-500/40 hover:text-red-300"
           >
             Sign out
           </button>
@@ -412,7 +412,7 @@ export default function ProfilePage() {
       <main className="min-h-screen bg-[#08090d] text-white">
         <div className="mx-auto flex min-h-screen max-w-md flex-col px-5 pb-12 pt-6 sm:px-8">
 
-          <header className="flex items-center justify-between">
+          <header className="sticky top-4 z-40 flex items-center justify-between rounded-2xl border border-zinc-800/80 bg-[#0d1119]/90 px-4 py-3 shadow-2xl shadow-black/20 backdrop-blur-xl sm:px-5">
             <a
               href="/"
               className="text-sm font-medium text-zinc-500 transition hover:text-white"
@@ -420,7 +420,7 @@ export default function ProfilePage() {
               ← Back
             </a>
 
-            <StrideLogo width={128} />
+            <StrideLogo width={120} />
           </header>
 
           <section className="mt-20">
@@ -445,7 +445,7 @@ export default function ProfilePage() {
             </p>
           </section>
 
-          <section className="mt-8 rounded-3xl border border-zinc-800 bg-zinc-950 p-6">
+          <section className="mt-8 rounded-3xl border border-zinc-800/80 bg-white/[0.03] p-6">
             <label
               htmlFor="verification-code"
               className="text-sm font-medium text-zinc-300"
@@ -526,7 +526,7 @@ export default function ProfilePage() {
     <main className="min-h-screen bg-[#08090d] text-white">
       <div className="mx-auto max-w-md px-5 pb-16 pt-6 sm:px-8">
 
-        <header className="flex items-center justify-between">
+        <header className="sticky top-4 z-40 flex items-center justify-between rounded-2xl border border-zinc-800/80 bg-[#0d1119]/90 px-4 py-3 shadow-2xl shadow-black/20 backdrop-blur-xl sm:px-5">
           <a
             href="/"
             className="text-sm font-medium text-zinc-500 transition hover:text-white"
@@ -534,7 +534,7 @@ export default function ProfilePage() {
             ← Back
           </a>
 
-          <StrideLogo variant="full" width={220} />
+          <StrideLogo variant="full" width={64} />
         </header>
 
         <section className="mt-16">
@@ -556,7 +556,7 @@ export default function ProfilePage() {
           </p>
         </section>
 
-        <section className="mt-8 space-y-5 rounded-3xl border border-zinc-800 bg-zinc-950 p-6 sm:p-7">
+        <section className="mt-8 space-y-5 rounded-3xl border border-zinc-800/80 bg-white/[0.03] p-6 sm:p-7">
 
           <div>
             <label
@@ -616,12 +616,12 @@ export default function ProfilePage() {
           </button>
 
           <p className="text-center text-xs leading-5 text-zinc-600">
-            We'll send a verification code to your email.
+            We&rsquo;ll send a verification code to your email.
           </p>
         </section>
 
         <footer className="mt-10 pb-6 text-center text-xs text-zinc-600">
-          stride. — Learn at your pace. Keep moving.
+          Every lesson reflects your last result.
         </footer>
       </div>
     </main>

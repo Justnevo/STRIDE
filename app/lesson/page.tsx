@@ -70,7 +70,7 @@ function LessonPageInner() {
   const [lesson, setLesson] = useState<Lesson | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadingMessage, setLoadingMessage] = useState(
-    "Generating your personalized lesson…",
+    "Building your lesson…",
   );
   const [error, setError] = useState("");
 
@@ -101,7 +101,7 @@ function LessonPageInner() {
       setTimeout(
         () =>
           setLoadingMessage(
-            "Still working — free-tier AI can take up to 30 seconds…",
+            "Still working. Free-tier AI can take up to 30 seconds…",
           ),
         6000,
       ),
@@ -113,7 +113,7 @@ function LessonPageInner() {
 
     try {
       setLoading(true);
-      setLoadingMessage("Generating your personalized lesson…");
+      setLoadingMessage("Building your lesson…");
       setError("");
 
       const stored = localStorage.getItem("stride_profile");
@@ -288,7 +288,7 @@ function LessonPageInner() {
     setSaving(true);
 
     let totalScore = 0;
-    let totalQuestions = lesson.questions.length;
+    const totalQuestions = lesson.questions.length;
 
     const nextEvaluations: Record<string, Evaluation> = {};
 
@@ -481,7 +481,7 @@ await saveProgress(finalScore, nextEvaluations);
   if (error) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#08090d] px-5 text-white">
-        <div className="w-full max-w-md rounded-3xl border border-red-500/20 bg-zinc-950 p-7 text-center">
+        <div className="w-full max-w-md rounded-3xl border border-red-500/20 bg-white/[0.03] p-7 text-center">
           <h1 className="text-xl font-bold">
             We couldn't create your lesson
           </h1>
@@ -526,7 +526,7 @@ await saveProgress(finalScore, nextEvaluations);
     <main className="min-h-screen bg-[#08090d] text-white">
       <div className="mx-auto max-w-3xl px-5 pb-24 pt-6 sm:px-8">
 
-        <header className="flex items-center justify-between gap-4">
+        <header className="sticky top-4 z-40 flex items-center justify-between gap-4 rounded-2xl border border-zinc-800/80 bg-[#0d1119]/90 px-4 py-3 shadow-2xl shadow-black/20 backdrop-blur-xl sm:px-5">
           <a
             href="/"
             className="shrink-0 text-sm text-zinc-500 transition hover:text-white"
@@ -535,7 +535,7 @@ await saveProgress(finalScore, nextEvaluations);
           </a>
 
           <div className="flex items-center gap-3">
-            <StrideLogo width={104} />
+            <StrideLogo width={120} />
             <span className="max-w-[45%] truncate rounded-full bg-cyan-400/10 px-3 py-1 text-xs font-semibold text-cyan-300">
               {lesson.category}
             </span>
@@ -580,7 +580,7 @@ await saveProgress(finalScore, nextEvaluations);
           {lesson.sections.map((section) => (
             <article
               key={section.heading}
-              className="rounded-3xl border border-zinc-800 bg-zinc-950 p-5 sm:p-6"
+              className="rounded-3xl border border-zinc-800/80 bg-white/[0.03] p-5 sm:p-6"
             >
               <h2 className="text-xl font-bold">
                 {section.heading}
@@ -593,7 +593,7 @@ await saveProgress(finalScore, nextEvaluations);
           ))}
         </section>
 
-        <section className="mt-8 rounded-3xl border border-zinc-800 bg-zinc-950 p-5 sm:p-6">
+        <section className="mt-8 rounded-3xl border border-zinc-800/80 bg-white/[0.03] p-5 sm:p-6">
           <p className="text-xs font-semibold uppercase tracking-widest text-cyan-400">
             Key points
           </p>
@@ -652,7 +652,7 @@ await saveProgress(finalScore, nextEvaluations);
             />
           </div>
 
-          <div className="rounded-3xl border border-zinc-800 bg-zinc-950 p-5 sm:p-7">
+          <div className="rounded-3xl border border-zinc-800/80 bg-white/[0.03] p-5 sm:p-7">
             <h3 className="text-lg font-bold leading-7 sm:text-xl">
               {question.question}
             </h3>
@@ -866,10 +866,8 @@ await saveProgress(finalScore, nextEvaluations);
                   )}
                 </section>
 
-          <footer className="mt-12
-      text-center text-xs text-zinc-600">
-                Stride. – Learn at your pace.
-      Keep moving.
+          <footer className="mt-12 text-center text-xs text-zinc-600">
+            Every lesson reflects your last result.
           </footer>
         </div>
       </main>
